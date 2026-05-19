@@ -1,5 +1,8 @@
 [tools]
 ruby = "4.0.4"
 
+[tasks.init]
+run = ["mise exec ruby -- bundle exec rbs collection install"]
+
 [tasks.fmt]
 run = "rubyfmt -i bin lib"

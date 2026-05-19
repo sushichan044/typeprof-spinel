@@ -44,6 +44,7 @@ module Ore
         else
           rest.push(arg)
         end
+
         i += 1
       end
 
@@ -96,8 +97,10 @@ module Ore
           prev = p
           count = 1
         end
+
         i += 1
       end
+
       parts.push(count == 1 ? prev.to_s : "#{prev}^#{count}")
 
       parts.join(" * ")
