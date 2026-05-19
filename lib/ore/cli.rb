@@ -44,7 +44,6 @@ module Ore
         else
           rest.push(arg)
         end
-
         i += 1
       end
 
@@ -62,7 +61,6 @@ module Ore
       lines
     end
 
-    #: (Array[String]) -> Integer
     def factor_all(tokens)
       status = 0
       tokens.each do |token|
@@ -80,7 +78,6 @@ module Ore
       status
     end
 
-    #: (Array[Integer]) -> String
     def format_factors(factors)
       return "1" if factors.empty?
 
@@ -97,23 +94,19 @@ module Ore
           prev = p
           count = 1
         end
-
         i += 1
       end
-
       parts.push(count == 1 ? prev.to_s : "#{prev}^#{count}")
 
       parts.join(" * ")
     end
 
-    #: (String) -> bool
     def valid_positive_integer?(token)
       return false unless token.match?(/\A\d+\z/)
 
       token.to_i >= 1
     end
 
-    #: () -> String
     def usage
       "Usage: ore [options] [NUMBER...]\n" \
         "    -h, --help       Show this help\n" \
