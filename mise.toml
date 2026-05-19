@@ -1,0 +1,5 @@
+[tools]
+ruby = "4.0.4"
+
+[tasks.fmt]
+run = "rubyfmt -i bin lib"
