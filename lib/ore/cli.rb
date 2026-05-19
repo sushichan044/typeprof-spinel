@@ -1,97 +1,120 @@
 # frozen_string_literal: true
 
-require "optparse"
-
 require_relative "factorizer"
 
 module Ore
   class CLI
     VERSION = "0.1.0"
 
-    def initialize(argv:, stdin: $stdin, stdout: $stdout, stderr: $stderr)
+    def initialize(argv:, stdin_is_tty:)
       @argv = argv
-      @stdin = stdin
-      @stdout = stdout
-      @stderr = stderr
+      @stdin_is_tty = stdin_is_tty
     end
 
     def run
       args = parse_options(@argv)
-      return 1 if args.nil?
+      return factor_all(args) unless args.empty?
 
-      inputs = args.empty? ? read_stdin : args
-      factor_all(inputs)
-    rescue SystemExit => e
-      e.status
+      if @stdin_is_tty
+        $stderr.puts(usage)
+        return 1
+      end
+
+      factor_all(read_stdin)
     end
 
     private
 
-    #: (Array[String]) -> Array[String] | nil
+    #: (Array[String]) -> Array[String]
     def parse_options(argv)
-      parser = OptionParser.new do |o|
-        o.banner = "Usage: ore [options] [NUMBER...]"
-        o.on("-h", "--help", "Show this help") do
-          @stdout.puts(o)
+      rest = []
+      i = 0
+      while i < argv.length
+        arg = argv[i]
+        if arg == "-h" || arg == "--help"
+          puts(usage)
           exit(0)
-        end
-
-        o.on("-v", "--version", "Show version") do
-          @stdout.puts("ore #{VERSION}")
+        elsif arg == "-v" || arg == "--version"
+          puts("ore #{VERSION}")
           exit(0)
+        elsif arg.start_with?("-") && arg != "-"
+          $stderr.puts("ore: invalid option: #{arg}")
+          $stderr.puts(usage)
+          exit(1)
+        else
+          rest.push(arg)
         end
+        i += 1
       end
 
-      parser.parse(argv)
-    rescue OptionParser::ParseError => e
-      @stderr.puts("ore: #{e.message}")
-      @stderr.puts(parser)
-      []
+      rest
     end
 
     #: () -> Array[String]
     def read_stdin
       lines = []
-      @stdin.each_line do |line|
-        token = line.strip
-        lines << token unless token.empty?
+      while (line = gets)
+        token = line&.strip
+        lines.push(token) unless token.nil? || token.empty?
       end
 
       lines
     end
 
+    #: (Array[String]) -> Integer
     def factor_all(tokens)
       status = 0
       tokens.each do |token|
-        n = parse_integer(token)
-        if n.nil?
-          @stderr.puts("ore: '#{token}' is not a valid positive integer")
+        unless valid_positive_integer?(token)
+          $stderr.puts("ore: '#{token}' is not a valid positive integer")
           status = 1
           next
         end
 
+        n = token.to_i
         factors = Factorizer.new(n).factors
-        @stdout.puts("#{n} = #{format_factors(factors)}")
+        puts("#{n} = #{format_factors(factors)}")
       end
 
       status
     end
 
+    #: (Array[Integer]) -> String
     def format_factors(factors)
       return "1" if factors.empty?
 
-      counts = factors.tally
-      parts = counts.map { |prime, exp| exp == 1 ? prime.to_s : "#{prime}^#{exp}" }
+      parts = []
+      prev = factors[0]
+      count = 1
+      i = 1
+      while i < factors.length
+        p = factors[i]
+        if p == prev
+          count += 1
+        else
+          parts.push(count == 1 ? prev.to_s : "#{prev}^#{count}")
+          prev = p
+          count = 1
+        end
+        i += 1
+      end
+      parts.push(count == 1 ? prev.to_s : "#{prev}^#{count}")
+
       parts.join(" * ")
     end
 
-    def parse_integer(token)
-      return nil unless token.match?(/\A\d+\z/)
+    #: (String) -> bool
+    def valid_positive_integer?(token)
+      return false unless token.match?(/\A\d+\z/)
 
-      n = Integer(token, 10)
-      return nil if n.nil?
+      token.to_i >= 1
+    end
 
-      n >= 1 ? n : nil
+    #: () -> String
+    def usage
+      "Usage: ore [options] [NUMBER...]\n" \
+        "    -h, --help       Show this help\n" \
+        "    -v, --version    Show version"
     end
   end
 end

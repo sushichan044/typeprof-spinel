@@ -6,4 +6,4 @@ $LOAD_PATH.unshift(File.expand_path("../lib", __dir__)) # typeprof:ignore
 
 require "ore/cli"
 
-exit Ore::CLI.new(argv: ARGV).run
+exit Ore::CLI.new(argv: ARGV, stdin_is_tty: $stdin.tty?).run
